@@ -1,0 +1,548 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Super Calculateur Métrés — V2</title>
+<style>
+  :root{
+    --bg:#0b1220;--panel:#111a2e;--line:rgba(255,255,255,.08);
+    --text:#e9eefc;--muted:#a9b6db;--muted2:#7f8bb2;
+    --primary:#7c3aed;--primary2:#5b21b6;--r:16px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1200px 700px at 20% 0%, rgba(124,58,237,.18), transparent 60%),radial-gradient(900px 600px at 90% 10%, rgba(34,197,94,.10), transparent 55%),var(--bg);color:var(--text);font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial;padding:18px 14px 40px}
+  .container{max-width:1040px;margin:0 auto}
+  header{display:flex;gap:14px;align-items:center;justify-content:space-between;padding:16px;border:1px solid var(--line);border-radius:calc(var(--r)+4px);background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.02))}
+  h1{margin:0;font-size:18px}
+  .subtitle{color:var(--muted);font-size:13px;margin-top:2px}
+  .btn{border:1px solid var(--line);background:rgba(255,255,255,.03);color:var(--text);padding:9px 12px;border-radius:14px;cursor:pointer;font-weight:700;font-size:13px}
+  .btn.primary{border-color:rgba(124,58,237,.35);background:linear-gradient(180deg,rgba(124,58,237,.95),rgba(91,33,182,.95))}
+  .btn.bad{border-color:rgba(239,68,68,.35);background:linear-gradient(180deg,rgba(239,68,68,.95),rgba(185,28,28,.95))}
+  .grid{display:grid;gap:14px;grid-template-columns:1.1fr .9fr;margin-top:14px}
+  @media (max-width:980px){.grid{grid-template-columns:1fr}}
+  .card{border:1px solid var(--line);border-radius:var(--r);background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.02));overflow:hidden}
+  .cardHead{padding:12px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px}
+  .cardBody{padding:14px}
+  label{display:block;font-size:12px;color:var(--muted);font-weight:750;margin:10px 0 6px}
+  input,select,textarea{width:100%;padding:11px 12px;border-radius:14px;border:1px solid var(--line);background:rgba(10,16,30,.5);color:var(--text);font-size:14px}
+  textarea{min-height:86px;resize:vertical}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media (max-width:680px){.row{grid-template-columns:1fr}}
+  .pill{display:inline-flex;gap:8px;align-items:center;padding:7px 10px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.03);font-size:12px;font-weight:800;color:var(--muted)}
+  .tableWrap{overflow:auto;border:1px solid var(--line);border-radius:14px;background:rgba(10,16,30,.35)}
+  table{width:100%;border-collapse:separate;border-spacing:0;min-width:780px}
+  th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;font-size:13px}
+  th{color:var(--muted);font-weight:900;background:rgba(255,255,255,.02)}
+  .tdRight{text-align:right;white-space:nowrap}
+  .mini{color:var(--muted2);font-size:12px;margin-top:2px}
+  .empty{text-align:center;padding:20px;border:1px dashed rgba(255,255,255,.12);border-radius:14px;color:var(--muted2)}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  @media (max-width:520px){.stats{grid-template-columns:1fr}}
+  .stat{padding:12px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(180deg,rgba(255,255,255,.03),rgba(255,255,255,.015))}
+  .stat .k{color:var(--muted);font-size:12px;font-weight:650}
+  .stat .v{font-size:22px;font-weight:900;margin-top:6px}
+  .sectionTitle{font-weight:900;margin:16px 0 8px}
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>Super Calculateur Métrés — V2</h1>
+      <div class="subtitle">Surfaces (m²), Bordures (ml), Équipements (u) — tout en un coup d’œil</div>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn" id="btnImport">Importer</button>
+      <button class="btn primary" id="btnExportCSV">Export CSV</button>
+      <button class="btn primary" id="btnExportPDF">Export PDF</button>
+      <button class="btn bad" id="btnReset">Réinitialiser</button>
+    </div>
+  </header>
+
+  <div class="grid">
+    <!-- CHANTIER -->
+    <div class="card">
+      <div class="cardHead"><div>Chantier actif</div><div class="pill" id="lastUpdate">MAJ —</div></div>
+      <div class="cardBody">
+        <div class="row">
+          <div>
+            <label>Filtrer par statut</label>
+            <select id="statusFilter">
+              <option value="ALL">Tous</option>
+              <option value="EN_COURS">En cours</option>
+              <option value="TERMINE">Terminé</option>
+            </select>
+          </div>
+          <div>
+            <label>Sélectionner un chantier</label>
+            <select id="chantierSelect"></select>
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label>Numéro LYVIA</label>
+            <input id="chantierLyvia" placeholder="Ex : 202508622 / LYVIA-12345"/>
+          </div>
+          <div>
+            <label>Adresse</label>
+            <input id="chantierAdresse" placeholder="Ex : 145 Route de Vourles (Saint-Genis-Laval)"/>
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label>Marché</label>
+            <input id="chantierMarche" placeholder="Ex : Marché X / Lot Y"/>
+          </div>
+          <div>
+            <label>Code article</label>
+            <input id="chantierCodeArticle" placeholder="Ex : ABC-001"/>
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label>Statut</label>
+            <select id="chantierStatus">
+              <option value="EN_COURS">En cours</option>
+              <option value="TERMINE">Terminé</option>
+            </select>
+          </div>
+          <div style="display:flex;gap:10px;align-items:end;justify-content:flex-end">
+            <button class="btn primary" id="btnNewChantier">+ Nouveau chantier</button>
+            <button class="btn" id="btnSaveChantier">Enregistrer</button>
+          </div>
+        </div>
+
+        <label>Commentaire chantier</label>
+        <textarea id="chantierCommentaire" placeholder="Notes, accès, contraintes, etc."></textarea>
+      </div>
+    </div>
+
+    <!-- SYNTHÈSE TOUT EN UN -->
+    <div class="card">
+      <div class="cardHead"><div>Synthèse (tout affiché)</div></div>
+      <div class="cardBody" id="synthese">
+        <div class="stats">
+          <div class="stat"><div class="k">Tot. Surfaces</div><div class="v" id="totM2">0.00 m²</div></div>
+          <div class="stat"><div class="k">Tot. Bordures</div><div class="v" id="totML">0.00 ml</div></div>
+          <div class="stat"><div class="k">Tot. Équipements</div><div class="v" id="totU">0 u</div></div>
+        </div>
+
+        <div class="sectionTitle">Bordures — Résumé</div>
+        <div id="resumeBordures"></div>
+
+        <div class="sectionTitle">Pavés — Résumé</div>
+        <div id="resumePaves"></div>
+
+        <div class="sectionTitle">Surfaces — Détail</div>
+        <div id="resumeSurfaces"></div>
+
+        <div class="sectionTitle">Équipements — Détail</div>
+        <div id="resumeEquip"></div>
+      </div>
+    </div>
+
+    <!-- AJOUT POSTE -->
+    <div class="card">
+      <div class="cardHead"><div>Ajouter un poste</div></div>
+      <div class="cardBody">
+        <div class="row">
+          <div>
+            <label>Famille</label>
+            <select id="familleSelect">
+              <option value="SURFACE">Surfaces (m²)</option>
+              <option value="BORDURE">Bordures (ml)</option>
+              <option value="PAVE">Pavés (m²)</option>
+              <option value="EQUIPEMENT">Équipements (u)</option>
+            </select>
+          </div>
+          <div>
+            <label>Poste</label>
+            <select id="posteSelect"></select>
+          </div>
+        </div>
+
+        <div id="fieldsArea"></div>
+
+        <label>Commentaire (ligne)</label>
+        <input id="ligneCommentaire" placeholder="Optionnel : précision, repère, côté, etc."/>
+
+        <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:12px">
+          <button class="btn primary" id="btnAddLine">+ Ajouter</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- LIGNES -->
+    <div class="card">
+      <div class="cardHead"><div>Lignes du chantier</div><button class="btn" id="btnClearChantier">Vider</button></div>
+      <div class="cardBody">
+        <div class="tableWrap" id="linesTableWrap"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="fileInput" accept=".csv,.xlsx,.xls" style="display:none"/>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js"></script>
+
+<script>
+/* ========= CATALOGUE ========= */
+const CATALOG = {
+  SURFACE: [
+    { id:"TROTTOIR", label:"Trottoir", unite:"m2", meta:{categorie:"Trottoir"} },
+    { id:"CHAUSSEE_LEGERE", label:"Chaussée légère", unite:"m2", meta:{categorie:"Chaussée légère"} },
+    { id:"CHAUSSEE_LOURDE", label:"Chaussée lourde", unite:"m2", meta:{categorie:"Chaussée lourde"} },
+    { id:"CHAUSSEE_SUPER_LOURDE", label:"Chaussée super lourde", unite:"m2", meta:{categorie:"Chaussée super lourde"} }
+  ],
+  BORDURE: [
+    // Béton
+    { id:"BETON_T3", label:"Bordure béton T3", unite:"ml", meta:{materiau:"Béton", classe:"T3"} },
+    { id:"BETON_T4", label:"Bordure béton T4", unite:"ml", meta:{materiau:"Béton", classe:"T4"} },
+    { id:"BETON_T5", label:"Bordure béton T5", unite:"ml", meta:{materiau:"Béton", classe:"T5"} },
+    // P1
+    { id:"P1", label:"Bordure P1", unite:"ml", meta:{materiau:"P1"} },
+    // Granit (tailles demandées)
+    { id:"GRANIT_15x25", label:"Bordure granit 15×25", unite:"ml", meta:{materiau:"Granit", largeur_cm:15, hauteur_cm:25} },
+    { id:"GRANIT_20x30", label:"Bordure granit 20×30", unite:"ml", meta:{materiau:"Granit", largeur_cm:20, hauteur_cm:30} },
+    { id:"GRANIT_20x35", label:"Bordure granit 20×35", unite:"ml", meta:{materiau:"Granit", largeur_cm:20, hauteur_cm:35} },
+    { id:"GRANIT_30x30", label:"Bordure granit 30×30", unite:"ml", meta:{materiau:"Granit", largeur_cm:30, hauteur_cm:30} },
+    { id:"GRANIT_AUTRE", label:"Bordure granit (Autre…)", unite:"ml", meta:{materiau:"Granit", customSize:true} }
+  ],
+  PAVE: [
+    { id:"PAVE_GRANIT_10x10", label:"Pavé granit 10×10", unite:"m2", meta:{materiau:"Granit", format:"10×10"} },
+    { id:"PAVE_GRANIT_10x20", label:"Pavé granit 10×20", unite:"m2", meta:{materiau:"Granit", format:"10×20"} },
+    { id:"PAVE_GRANIT_15x15", label:"Pavé granit 15×15", unite:"m2", meta:{materiau:"Granit", format:"15×15"} },
+    { id:"PAVE_BETON_10x10", label:"Pavé béton 10×10", unite:"m2", meta:{materiau:"Béton", format:"10×10"} },
+    { id:"PAVE_BETON_10x20", label:"Pavé béton 10×20", unite:"m2", meta:{materiau:"Béton", format:"10×20"} },
+    { id:"PAVE_BETON_20x20", label:"Pavé béton 20×20", unite:"m2", meta:{materiau:"Béton", format:"20×20"} },
+    { id:"PAVE_AUTRE", label:"Pavé (Autre format…)", unite:"m2", meta:{customSize:true} }
+  ],
+  EQUIPEMENT: [
+    { id:"BOUCHE_A_CLE", label:"Bouche à clé", unite:"u", meta:{type:"Bouche à clé"} },
+    { id:"REGARD", label:"Regard / avaloir", unite:"u", meta:{type:"Regard"} },
+    { id:"EQUIPEMENT_AUTRE", label:"Équipement (Autre…)", unite:"u", meta:{customLabel:true} }
+  ]
+};
+
+/* ========= STORAGE & MODEL ========= */
+const STORAGE_KEY="super-metre-v2";
+const SCHEMA_VERSION=3;
+
+function nowISO(){const d=new Date(),p=n=>String(n).padStart(2,"0");return `${p(d.getDate())}/${p(d.getMonth()+1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;}
+function uid(p="id"){return p+"_"+Math.random().toString(16).slice(2)+Date.now().toString(16);}
+function toNum(v){if(v===null||v===undefined)return 0;if(typeof v==="number")return isFinite(v)?v:0;const n=parseFloat(String(v).trim().replace(",","."));return isFinite(n)?n:0;}
+function r2(n){return Math.round((n+Number.EPSILON)*100)/100;}
+function load(){try{const s=localStorage.getItem(STORAGE_KEY);return s?JSON.parse(s):null}catch(e){return null}}
+
+const DEFAULT_DATA={schemaVersion:SCHEMA_VERSION,lastUpdate:nowISO(),activeChantierId:null,chantiers:[]};
+
+function migrate(raw){
+  if(!raw) raw={};
+  if(raw.schemaVersion===SCHEMA_VERSION) return raw;
+  // V2 -> V3 : fusion numero+ivia => lyvia
+  if(raw.chantiers){
+    raw.chantiers.forEach(c=>{
+      c.lyvia = c.lyvia || c.ivia || c.numero || "";
+      delete c.ivia; delete c.numero;
+      c.lignes = c.lignes||[];
+    });
+  }
+  raw.schemaVersion=SCHEMA_VERSION;
+  raw.lastUpdate=nowISO();
+  raw.activeChantierId = raw.activeChantierId || (raw.chantiers?.[0]?.id ?? null);
+  return raw;
+}
+
+let DATA = migrate(load()||DEFAULT_DATA);
+
+function save(){DATA.lastUpdate=nowISO();localStorage.setItem(STORAGE_KEY,JSON.stringify(DATA));renderAll();}
+
+/* ========= HELPERS ========= */
+const el=id=>document.getElementById(id);
+const chantierSelect=el("chantierSelect"),statusFilter=el("statusFilter");
+const chantierLyvia=el("chantierLyvia"),chantierAdresse=el("chantierAdresse");
+const chantierMarche=el("chantierMarche"),chantierCodeArticle=el("chantierCodeArticle");
+const chantierStatus=el("chantierStatus"),chantierCommentaire=el("chantierCommentaire");
+const familleSelect=el("familleSelect"),posteSelect=el("posteSelect"),fieldsArea=el("fieldsArea"),ligneCommentaire=el("ligneCommentaire");
+const linesTableWrap=el("linesTableWrap");const lastUpdate=el("lastUpdate");
+const totM2=el("totM2"),totML=el("totML"),totU=el("totU");
+const resumeBordures=el("resumeBordures"),resumePaves=el("resumePaves"),resumeSurfaces=el("resumeSurfaces"),resumeEquip=el("resumeEquip");
+
+function activeChantier(){return DATA.chantiers.find(c=>c.id===DATA.activeChantierId)||null;}
+function ensureOne(){if(DATA.chantiers.length===0){const c={id:uid("c"),lyvia:"",adresse:"",marche:"",codeArticle:"",status:"EN_COURS",commentaire:"",lignes:[]};DATA.chantiers.push(c);DATA.activeChantierId=c.id;}}
+
+/* ========= RENDER ========= */
+function renderChantiersList(){
+  const filter=statusFilter.value;
+  const opts=DATA.chantiers.filter(c=>filter==="ALL"?true:c.status===filter).map(c=>({id:c.id,label:`${c.lyvia||"—"} — ${c.adresse||"Adresse…"}`}));
+  chantierSelect.innerHTML="";
+  if(opts.length===0){chantierSelect.disabled=true;chantierSelect.innerHTML=`<option value="">— Aucun chantier —</option>`;return;}
+  opts.forEach(o=>{const op=document.createElement("option");op.value=o.id;op.textContent=o.label;chantierSelect.appendChild(op);});
+  if(!opts.some(o=>o.id===DATA.activeChantierId)){DATA.activeChantierId=opts[0].id;}
+  chantierSelect.disabled=false;chantierSelect.value=DATA.activeChantierId;
+}
+
+function renderChantierForm(){
+  const c=activeChantier(); if(!c) return;
+  chantierLyvia.value=c.lyvia||"";chantierAdresse.value=c.adresse||"";
+  chantierMarche.value=c.marche||"";chantierCodeArticle.value=c.codeArticle||"";
+  chantierStatus.value=c.status||"EN_COURS";chantierCommentaire.value=c.commentaire||"";
+  lastUpdate.textContent="MAJ "+(DATA.lastUpdate||"—");
+}
+
+function catalogue(f){return CATALOG[f]||[];}
+function renderPosteSelect(){const fam=familleSelect.value;posteSelect.innerHTML="";catalogue(fam).forEach(p=>{const o=document.createElement("option");o.value=p.id;o.textContent=p.label;posteSelect.appendChild(o)});renderFields();}
+
+function renderFields(){
+  const fam=familleSelect.value;const poste=catalogue(fam).find(p=>p.id===posteSelect.value);
+  let html="";
+  if(fam==="SURFACE"){
+    html+=`<div class="row"><div><label>Longueur (m)</label><input id="fLongueur" inputmode="decimal"/></div><div><label>Largeur (m)</label><input id="fLargeur" inputmode="decimal"/></div></div>`;
+  }
+  if(fam==="BORDURE"){
+    const isCustom=poste?.meta?.customSize;
+    if(isCustom){
+      html+=`<div class="row"><div><label>Largeur (cm)</label><input id="fLargeurCm" inputmode="numeric"/></div><div><label>Hauteur (cm)</label><input id="fHauteurCm" inputmode="numeric"/></div></div>`;
+    }
+    html+=`<label>Longueur (ml)</label><input id="fLongueur" inputmode="decimal"/>`;
+  }
+  if(fam==="PAVE"){
+    const isCustom=poste?.meta?.customSize;
+    if(isCustom){html+=`<label>Format</label><input id="fFormat" placeholder="Ex : 14×14"/>`;}
+    html+=`
+      <div class="row">
+        <div>
+          <label>Mode</label>
+          <select id="fMode"><option value="DIRECT">Surface directe (m²)</option><option value="DIM">Longueur × Largeur</option></select>
+        </div>
+        <div>
+          <label>Surface (m²)</label><input id="fSurface" inputmode="decimal"/><div class="mini">Si “Surface directe”.</div>
+        </div>
+      </div>
+      <div class="row" id="dimRow" style="display:none"><div><label>Longueur (m)</label><input id="fLongueur" inputmode="decimal"/></div><div><label>Largeur (m)</label><input id="fLargeur" inputmode="decimal"/></div></div>
+    `;
+  }
+  if(fam==="EQUIPEMENT"){
+    if(poste?.meta?.customLabel){html+=`<label>Libellé</label><input id="fLibelle" placeholder="Nom de l’équipement"/>`;}
+    html+=`<label>Quantité (u)</label><input id="fQuantite" inputmode="numeric"/>`;
+  }
+  fieldsArea.innerHTML=html;
+  if(fam==="PAVE"){const m=document.getElementById("fMode"),r=document.getElementById("dimRow");m.addEventListener("change",()=>{r.style.display=m.value==="DIM"?"grid":"none"});}
+}
+
+function groupSum(arr,keyFN,labelFN,valFN){
+  const m=new Map();
+  arr.forEach(x=>{const k=keyFN(x);m.set(k,(m.get(k)||0)+valFN(x));});
+  return [...m.entries()].map(([k,v])=>({label:labelFN(k),value:v})).sort((a,b)=>b.value-a.value);
+}
+
+function renderSynthese(){
+  const c=activeChantier(); if(!c){totM2.textContent="0.00 m²";totML.textContent="0.00 ml";totU.textContent="0 u";resumeBordures.innerHTML=resumePaves.innerHTML=resumeSurfaces.innerHTML=resumeEquip.innerHTML=`<div class="empty">Aucun chantier actif.</div>`;return;}
+  const L=c.lignes||[];
+  const M2=L.filter(x=>x.unite==="m2"), ML=L.filter(x=>x.unite==="ml"), U=L.filter(x=>x.unite==="u");
+
+  const totalM2=r2(M2.reduce((s,x)=>s+toNum(x.metre),0));
+  const totalML=r2(ML.reduce((s,x)=>s+toNum(x.metre),0));
+  const totalU=Math.round(U.reduce((s,x)=>s+toNum(x.metre),0));
+
+  totM2.textContent=`${totalM2.toFixed(2)} m²`;
+  totML.textContent=`${totalML.toFixed(2)} ml`;
+  totU.textContent=`${totalU} u`;
+
+  // BORDURES — résumé par Béton / Granit / P1, puis par format/libellé
+  const byFam = groupSum(ML,
+    x=> (x.meta?.materiau||"Autre"),
+    k=> k,
+    x=> toNum(x.metre)
+  );
+  const byLib = groupSum(ML,
+    x=> x.libelle||"—",
+    k=> k,
+    x=> toNum(x.metre)
+  );
+
+  resumeBordures.innerHTML = `
+    <div class="tableWrap" style="margin-bottom:10px">
+      <table><thead><tr><th>Caractéristique</th><th class="tdRight">ml</th><th class="tdRight">%</th></tr></thead>
+      <tbody>
+        ${byFam.map(g=>`<tr><td>${escape(g.label)}</td><td class="tdRight"><b>${r2(g.value).toFixed(2)}</b></td><td class="tdRight">${totalML>0?Math.round(g.value/totalML*100):0}%</td></tr>`).join("")}
+      </tbody></table>
+    </div>
+    <div class="tableWrap">
+      <table><thead><tr><th>Détail par format</th><th class="tdRight">ml</th></tr></thead>
+      <tbody>${byLib.map(g=>`<tr><td>${escape(g.label)}</td><td class="tdRight"><b>${r2(g.value).toFixed(2)}</b></td></tr>`).join("")}</tbody></table>
+    </div>
+  `;
+
+  // PAVÉS — résumé par matériau (Béton / Granit), puis par format/libellé
+  const P=L.filter(x=>x.famille==="PAVE");
+  const pTot=r2(P.reduce((s,x)=>s+toNum(x.metre),0));
+  const pByMat=groupSum(P,x=>x.meta?.materiau||"Autre",k=>k,x=>toNum(x.metre));
+  const pByLib=groupSum(P,x=>x.libelle||"—",k=>k,x=>toNum(x.metre));
+  resumePaves.innerHTML = `
+    <div class="tableWrap" style="margin-bottom:10px">
+      <table><thead><tr><th>Matériau</th><th class="tdRight">m²</th><th class="tdRight">%</th></tr></thead>
+      <tbody>${pByMat.map(g=>`<tr><td>${escape(g.label)}</td><td class="tdRight"><b>${r2(g.value).toFixed(2)}</b></td><td class="tdRight">${pTot>0?Math.round(g.value/pTot*100):0}%</td></tr>`).join("")}</tbody></table>
+    </div>
+    <div class="tableWrap">
+      <table><thead><tr><th>Détail par format</th><th class="tdRight">m²</th></tr></thead>
+      <tbody>${pByLib.map(g=>`<tr><td>${escape(g.label)}</td><td class="tdRight"><b>${r2(g.value).toFixed(2)}</b></td></tr>`).join("")}</tbody></table>
+    </div>
+  `;
+
+  // SURFACES — par libellé
+  const sBy=groupSum(M2,x=>x.libelle||"—",k=>k,x=>toNum(x.metre));
+  resumeSurfaces.innerHTML = sBy.length?`
+    <div class="tableWrap"><table><thead><tr><th>Catégorie</th><th class="tdRight">m²</th></tr></thead>
+    <tbody>${sBy.map(g=>`<tr><td>${escape(g.label)}</td><td class="tdRight"><b>${r2(g.value).toFixed(2)}</b></td></tr>`).join("")}</tbody></table></div>
+  `:`<div class="empty">Aucune surface.</div>`;
+
+  // EQUIPEMENTS — par libellé
+  const eBy=groupSum(U,x=>x.libelle||"—",k=>k,x=>toNum(x.metre));
+  resumeEquip.innerHTML = eBy.length?`
+    <div class="tableWrap"><table><thead><tr><th>Type</th><th class="tdRight">u</th></tr></thead>
+    <tbody>${eBy.map(g=>`<tr><td>${escape(g.label)}</td><td class="tdRight"><b>${Math.round(g.value)}</b></td></tr>`).join("")}</tbody></table></div>
+  `:`<div class="empty">Aucun équipement.</div>`;
+}
+
+function renderLines(){
+  const c=activeChantier(); if(!c){linesTableWrap.innerHTML=`<div class="empty">Aucun chantier.</div>`;return;}
+  const lignes=c.lignes||[];
+  if(lignes.length===0){linesTableWrap.innerHTML=`<div class="empty">Aucune ligne. Ajoute un poste ci-dessus.</div>`;return;}
+  const rows=lignes.map(x=>{
+    const unit=x.unite==="m2"?"m²":(x.unite==="ml"?"ml":"u");
+    const details=x.unite==="m2"?`L×l: ${toNum(x.longueur)||0}×${toNum(x.largeur)||0}`:(x.unite==="ml"?`Long: ${toNum(x.longueur)||toNum(x.metre)||0}`:`Qté: ${Math.round(toNum(x.metre)||0)}`);
+    const metr=x.unite==="u"?`${Math.round(toNum(x.metre)||0)} ${unit}`:`${r2(toNum(x.metre)||0).toFixed(2)} ${unit}`;
+    return `<tr>
+      <td><div style="font-weight:900">${escape(x.libelle||"—")}</div><div class="mini">${escape(x.famille||"")}</div></td>
+      <td>${escape(details)}</td>
+      <td class="tdRight"><b>${metr}</b></td>
+      <td>${escape(x.commentaire||"")}</td>
+      <td class="tdRight"><button class="btn" onclick="editLine('${x.id}')">Modifier</button> <button class="btn bad" onclick="delLine('${x.id}')">Supprimer</button></td>
+    </tr>`;
+  }).join("");
+  linesTableWrap.innerHTML=`<div class="tableWrap"><table><thead><tr><th>Poste</th><th>Détails</th><th class="tdRight">Métré</th><th>Comm</th><th class="tdRight">Actions</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+/* ========= CRUD ========= */
+function escape(s){return String(s??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&#039;");}
+function makeLine(){
+  const fam=familleSelect.value;const poste=catalogue(fam).find(p=>p.id===posteSelect.value);if(!poste) return {error:"Poste manquant."};
+  let lib=poste.label, unite=poste.unite, L=0,l=0,q=0,m=0,extra={};
+  const comm=(ligneCommentaire.value||"").trim();
+
+  if(fam==="SURFACE"){L=toNum(el("fLongueur")?.value);l=toNum(el("fLargeur")?.value);m=r2(L*l);if(m<=0) return {error:"Surface invalide."};}
+  if(fam==="BORDURE"){
+    if(poste.meta?.customSize){
+      const lc=toNum(el("fLargeurCm")?.value),hc=toNum(el("fHauteurCm")?.value);
+      if(lc>0&&hc>0){lib=`Bordure granit ${lc}×${hc}`;extra.largeur_cm=lc;extra.hauteur_cm=hc;}
+    }
+    L=toNum(el("fLongueur")?.value);m=r2(L);if(m<=0) return {error:"Longueur invalide."};
+  }
+  if(fam==="PAVE"){
+    const mode=el("fMode")?.value||"DIRECT";
+    if(poste.meta?.customSize){const f=(el("fFormat")?.value||"").trim();if(f) lib=`Pavé ${f}`;}
+    if(mode==="DIRECT"){m=r2(toNum(el("fSurface")?.value));}else{L=toNum(el("fLongueur")?.value);l=toNum(el("fLargeur")?.value);m=r2(L*l);}
+    if(m<=0) return {error:"Surface pavés invalide."};
+  }
+  if(fam==="EQUIPEMENT"){
+    q=Math.round(toNum(el("fQuantite")?.value));m=q; if(q<=0) return {error:"Quantité invalide."};
+    if(poste.meta?.customLabel){const LL=(el("fLibelle")?.value||"").trim();if(LL) lib=LL;}
+  }
+
+  return {id:uid("l"),famille:fam,posteId:poste.id,libelle:lib,unite, long eur:L,largeur:l,quantite:q,metre:m,commentaire:comm,meta:{...(poste.meta||{}),...extra}};
+}
+
+function addLine(){const ln=makeLine();if(ln.error){alert(ln.error);return;}const c=activeChantier();c.lignes.push(ln);ligneCommentaire.value="";renderFields();save();}
+function delLine(id){const c=activeChantier();c.lignes=c.lignes.filter(x=>x.id!==id);save();}
+function editLine(id){
+  const c=activeChantier(),x=c.lignes.find(y=>y.id===id);if(!x) return;
+  familleSelect.value=x.famille;renderPosteSelect();posteSelect.value=x.posteId;renderFields();
+  ligneCommentaire.value=x.commentaire||"";
+  if(x.unite==="m2"){el("fLongueur")&&(el("fLongueur").value=x.longueur||0);el("fLargeur")&&(el("fLargeur").value=x.largeur||0);}
+  if(x.unite==="ml"){el("fLongueur")&&(el("fLongueur").value=x.longueur||x.metre||0);if(x.meta?.customSize){el("fLargeurCm")&&(el("fLargeurCm").value=x.meta.largeur_cm||"");el("fHauteurCm")&&(el("fHauteurCm").value=x.meta.hauteur_cm||"");}}
+  if(x.famille==="PAVE"){el("fMode")&&(el("fMode").value="DIRECT");el("fSurface")&&(el("fSurface").value=x.metre||0);const dimRow=el("dimRow");if(dimRow) dimRow.style.display="none";}
+  if(x.unite==="u"){el("fQuantite")&&(el("fQuantite").value=x.metre||0);if(x.posteId==="EQUIPEMENT_AUTRE"&&el("fLibelle")) el("fLibelle").value=x.libelle||"";}
+  c.lignes=c.lignes.filter(y=>y.id!==id);save();alert("Ligne chargée : modifie puis clique “+ Ajouter”.");
+}
+
+/* ========= CHANTIER ========= */
+function newChantier(){DATA.chantiers.unshift({id:uid("c"),lyvia:"",adresse:"",marche:"",codeArticle:"",status:"EN_COURS",commentaire:"",lignes:[]});DATA.activeChantierId=DATA.chantiers[0].id;save();}
+function saveChantier(){const c=activeChantier();c.lyvia=(chantierLyvia.value||"").trim();c.adresse=(chantierAdresse.value||"").trim();c.marche=(chantierMarche.value||"").trim();c.codeArticle=(chantierCodeArticle.value||"").trim();c.status=chantierStatus.value||"EN_COURS";c.commentaire=(chantierCommentaire.value||"").trim();save();}
+function clearChantier(){const c=activeChantier();if(!confirm("Vider toutes les lignes du chantier ?")) return;c.lignes=[];save();}
+
+/* ========= EXPORT/IMPORT ========= */
+function exportCSV(){
+  const rows=[["Lyvia","Adresse","Marche","CodeArticle","Statut","CommentaireChantier","Famille","Poste","Unite","Longueur","Largeur","Quantite","Metre","CommentaireLigne"]];
+  DATA.chantiers.forEach(c=>{
+    (c.lignes||[]).forEach(l=>{
+      rows.push([c.lyvia||"",c.adresse||"",c.marche||"",c.codeArticle||"",c.status||"",String(c.commentaire||"").replace(/\n/g," "),l.famille||"",l.libelle||"",l.unite||"",l.longueur??"",l.largeur??"",l.quantite??"",l.metre??"",String(l.commentaire||"").replace(/\n/g," ")]);
+    });
+  });
+  const sep=";";const csv=rows.map(r=>r.map(x=>{const s=String(x??"");return (s.includes(sep)||s.includes('"')||s.includes("\n"))?`"${s.replace(/"/g,'""')}"`:s;}).join(sep)).join("\n");
+  const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=`metres_${new Date().toISOString().slice(0,10)}.csv`;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+}
+function parseCSV(text){const sep=text.includes(";")?";":",";const lines=text.split(/\r?\n/).filter(Boolean);const out=[];let headers=null;
+  function split(line){const r=[];let cur="",q=false;for(let i=0;i<line.length;i++){const ch=line[i];if(ch==='"'){if(q&&line[i+1]==='"'){cur+='"';i++;}else q=!q;}else if(!q&&ch===sep){r.push(cur);cur="";}else cur+=ch;}r.push(cur);return r.map(s=>s.trim());}
+  lines.forEach((ln,i)=>{const cols=split(ln);if(i===0){headers=cols;return;}const obj={};headers.forEach((h,j)=>obj[h]=cols[j]??"");out.push(obj)});return out;}
+function importRows(rows){
+  const get=(r,...k)=>{for(const x of k){if(r[x]!==undefined)return r[x];}return "";};
+  const map=new Map();
+  rows.forEach(r=>{
+    const lyvia=String(get(r,"Lyvia","lyvia","LYVIA")||"").trim();
+    const adresse=String(get(r,"Adresse","adresse")||"").trim();
+    const key=lyvia+"|"+adresse;
+    if(!map.has(key)){map.set(key,{id:uid("c"),lyvia,adresse,marche:String(get(r,"Marche","marche")||"").trim(),codeArticle:String(get(r,"CodeArticle","codeArticle")||"").trim(),status:String(get(r,"Statut","status")||"EN_COURS").trim(),commentaire:String(get(r,"CommentaireChantier","commentaire")||"").trim(),lignes:[]});}
+    const c=map.get(key);
+    const unite=String(get(r,"Unite","unite","Unité")||"").trim(); if(!unite) return;
+    const fam=String(get(r,"Famille","famille")||"").trim()||(unite==="ml"?"BORDURE":(unite==="u"?"EQUIPEMENT":"SURFACE"));
+    const lib=String(get(r,"Poste","poste","Libelle","libelle")||"—").trim();
+    const L=toNum(get(r,"Longueur","longueur")), l=toNum(get(r,"Largeur","largeur")), q=Math.round(toNum(get(r,"Quantite","quantite")));
+    const m=toNum(get(r,"Metre","metre","Surface"));
+    c.lignes.push({id:uid("l"),famille:fam,posteId:"IMPORTED",libelle:lib,unite,longueur:L,largeur:l,quantite:q,metre:unite==="u"?(q||Math.round(m)):(m||(unite==="ml"?L:r2(L*l))),commentaire:String(get(r,"CommentaireLigne","commentaire")||"").trim(),meta:{imported:true}});
+  });
+  const list=[...map.values()]; if(!list.length){alert("Aucune donnée importable.");return;}
+  list.forEach(ic=>{const ex=DATA.chantiers.find(c=>(c.lyvia||"")===(ic.lyvia||"")&&(c.adresse||"")===(ic.adresse||"")); if(ex){ex.lignes=ex.lignes.concat(ic.lignes);}else{DATA.chantiers.push(ic);}});
+  if(!DATA.activeChantierId) DATA.activeChantierId=DATA.chantiers[0]?.id??null; save(); alert(`Import terminé : ${list.length} chantier(s).`);
+}
+el("btnImport").addEventListener("click",()=>el("fileInput").click());
+el("fileInput").addEventListener("change",()=>{const f=el("fileInput").files?.[0];if(!f)return;const name=f.name.toLowerCase();if(name.endsWith(".csv")){const r=new FileReader();r.onload=e=>importRows(parseCSV(String(e.target.result||"")));r.readAsText(f,"utf-8");}else if(name.endsWith(".xlsx")||name.endsWith(".xls")){const r=new FileReader();r.onload=e=>{const data=new Uint8Array(e.target.result);const wb=XLSX.read(data,{type:"array"});const ws=wb.Sheets[wb.SheetNames[0]];importRows(XLSX.utils.sheet_to_json(ws,{defval:""}));};r.readAsArrayBuffer(f);}else alert("Utilise .csv, .xlsx ou .xls");el("fileInput").value="";});
+
+/* ========= PDF ========= */
+function exportPDF(){
+  const c=activeChantier(); if(!c){alert("Aucun chantier.");return;}
+  const { jsPDF } = window.jspdf; const doc=new jsPDF({orientation:"portrait",unit:"mm",format:"a4"});
+  doc.setFont("helvetica","bold");doc.setFontSize(14);doc.text(`Métrés — ${c.lyvia||"—"}`,14,16);
+  doc.setFont("helvetica","normal");doc.setFontSize(10);
+  doc.text(`Adresse : ${c.adresse||"—"}`,14,22);
+  doc.text(`Marché : ${c.marche||"—"}    Code article : ${c.codeArticle||"—"}`,14,27);
+  doc.text(`Statut : ${c.status||"—"}    Export : ${nowISO()}`,14,32);
+
+  const M2=c.lignes.filter(x=>x.unite==="m2"), ML=c.lignes.filter(x=>x.unite==="ml"), U=c.lignes.filter(x=>x.unite==="u");
+  const add=(title,rows,y)=>{doc.setFont("helvetica","bold");doc.setFontSize(11);doc.text(title,14,y);
+    doc.autoTable({startY:y+3,head:[["Poste","Détails","Métré","Comm"]],body:rows,styles:{font:"helvetica",fontSize:9,cellPadding:2.3},headStyles:{fillColor:[30,41,59]},theme:"striped",margin:{left:14,right:14}});return doc.lastAutoTable.finalY+8;};
+  const toRow=x=>{const u=x.unite==="m2"?"m²":(x.unite==="ml"?"ml":"u");const d=x.unite==="m2"?`L×l: ${toNum(x.longueur)||0}×${toNum(x.largeur)||0}`:(x.unite==="ml"?`Long: ${toNum(x.longueur)||toNum(x.metre)||0}`:`Qté: ${Math.round(toNum(x.metre)||0)}`);const m=x.unite==="u"?`${Math.round(toNum(x.metre)||0)} ${u}`:`${r2(toNum(x.metre)||0).toFixed(2)} ${u}`;return [x.libelle||"—",d,m,x.commentaire||""];};
+  let y=38;if(M2.length) y=add("Surfaces (m²)",M2.map(toRow),y); if(ML.length) y=add("Bordures (ml)",ML.map(toRow),y); if(U.length) y=add("Équipements (u)",U.map(toRow),y);
+  if(c.commentaire){doc.setFont("helvetica","bold");doc.setFontSize(11);doc.text("Commentaire chantier",14,y);doc.setFontSize(10);doc.text(doc.splitTextToSize(c.commentaire,180),14,y+5);}
+  doc.save(`metres_${c.lyvia||"chantier"}_${new Date().toISOString().slice(0,10)}.pdf`);
+}
+
+/* ========= EVENTS & INIT ========= */
+function renderAll(){ensureOne();renderChantiersList();renderChantierForm();renderPosteSelect();renderLines();renderSynthese();}
+statusFilter.addEventListener("change",()=>{renderChantiersList();renderChantierForm();renderLines();renderSynthese();save();});
+chantierSelect.addEventListener("change",()=>{DATA.activeChantierId=chantierSelect.value;renderChantierForm();renderLines();renderSynthese();save();});
+familleSelect.addEventListener("change",renderPosteSelect);posteSelect.addEventListener("change",renderFields);
+el("btnAddLine").addEventListener("click",addLine);el("btnSaveChantier").addEventListener("click",saveChantier);el("btnNewChantier").addEventListener("click",newChantier);el("btnClearChantier").addEventListener("click",clearChantier);
+el("btnExportCSV").addEventListener("click",exportCSV);el("btnExportPDF").addEventListener("click",exportPDF);
+el("btnReset").addEventListener("click",()=>{if(!confirm("Réinitialiser TOUT ?"))return;localStorage.removeItem(STORAGE_KEY);DATA=JSON.parse(JSON.stringify(DEFAULT_DATA));ensureOne();save();});
+save();renderAll();
+</script>
+</body>
+</html>
